@@ -66,7 +66,6 @@ ROW_RE = re.compile(r'<tr class="(?:odd|even)">(.*?)</tr>', re.S)
 HOST_RE = re.compile(r'hostname"><a href="/server/([^"]+)/">(.*?)</a>')
 COUNT_RE = re.compile(r'<td class="c">(\d+)/(\d+)</td>')
 MAP_RE = re.compile(r'mapname">(.*?)</td>')
-H3_RE = re.compile(r"<h3>(.*?)</h3>", re.S)
 TEAM_SPLIT_RE = re.compile(r'class="pl_team_\d"')
 ARMY_RE = re.compile(r'title="([A-Z]{2,3})"')
 ROWCELL_RE = re.compile(r'<tr class="row[12][^"]*">(.*?)</tr>', re.S)
@@ -130,15 +129,6 @@ def parse_ranked(page):
             "map": html.unescape(map_m.group(1)).strip() if map_m else "?",
         })
     return servers
-
-
-def parse_server(page, addr):
-    h3 = H3_RE.search(page)
-    return {
-        "addr": addr,
-        "name": html.unescape(h3.group(1)).strip() if h3 else addr,
-        "players": sum(kind == "hub" for t in parse_players(page) for _, _, kind in t["players"]),
-    }
 
 
 def parse_players(page):
@@ -231,44 +221,32 @@ def find_players(query, index):
 
 
 def gather():
-    """Fetch ranked list + dogfight pages concurrently. Returns data dict."""
+    """Fetch the ranked + unranked lists concurrently. Returns data dict.
+    Counts are BF2Hub's own (signed-in players), so filler rows on a server page never count;
+    a dogfight server is shown only while at least 1 player is on it."""
     data = {"ranked": None, "ranked_err": None, "dogfight": [], "dogfight_err": None,
             "at": time.strftime("%H:%M:%S")}
+    lists = {}
 
-    def get_ranked():
+    def get(url):
         try:
-            servers = parse_ranked(fetch(RANKED_URL))
-            populated = [s for s in servers if s["players"] > 0]
-            populated.sort(key=lambda s: s["players"], reverse=True)
-            data["ranked"] = populated
+            lists[url] = parse_ranked(fetch(url))
         except Exception as e:
-            data["ranked_err"] = str(e)
+            lists[url] = str(e)
 
-    results = {}
-
-    def get_dogfight(addr):
-        try:
-            results[addr] = parse_server(fetch(SERVER_URL.format(addr)), addr)
-        except Exception as e:
-            results[addr] = e
-
-    threads = [threading.Thread(target=get_ranked, daemon=True)]
-    threads += [threading.Thread(target=get_dogfight, args=(a,), daemon=True)
-                for a in DOGFIGHT_ADDRS]
-    for t in threads:
-        t.start()
-    for t in threads:
-        t.join(timeout=20)
-
-    errs = []
-    for addr in DOGFIGHT_ADDRS:
-        r = results.get(addr)
-        if isinstance(r, dict):
-            data["dogfight"].append(r)
-        else:
-            errs.append(f"{addr}: {r if r else 'timeout'}")
-    if errs:
-        data["dogfight_err"] = " | ".join(errs)
+    run_all(get, LIST_URLS)
+    ranked, unranked = (lists.get(u, "timeout") for u in LIST_URLS)
+    if isinstance(ranked, list):
+        data["ranked"] = sorted((s for s in ranked if s["players"] > 0),
+                                key=lambda s: s["players"], reverse=True)
+    else:
+        data["ranked_err"] = ranked
+    if isinstance(unranked, list):
+        by_addr = {s["addr"]: s for v in lists.values() if isinstance(v, list) for s in v}
+        data["dogfight"] = [by_addr[a] for a in DOGFIGHT_ADDRS
+                            if a in by_addr and by_addr[a]["players"] > 0]
+    else:
+        data["dogfight_err"] = unranked
     return data
 
 
@@ -494,11 +472,12 @@ class Overlay:
             w.destroy()
 
         self._section("UNRANKED · DOGFIGHT")
-        if data["dogfight"]:
-            for i, s in enumerate(data["dogfight"]):
-                self._row(i, s, False, name_w=40)
+        for i, s in enumerate(data["dogfight"]):
+            self._row(i, s, False, name_w=40)
         if data["dogfight_err"]:
             self._error(data["dogfight_err"])
+        elif not data["dogfight"]:
+            self._error("no one on the dogfight servers right now", dim=True)
 
         self._section("RANKED · POPULATED", pad_top=8)
         if data["ranked_err"]:

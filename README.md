@@ -8,7 +8,7 @@ Always-on-top popup showing live Battlefield 2 server info from [bf2hub.com](htt
 
 ## What it shows
 
-- **UNRANKED · DOGFIGHT** — CONDORITO DOGFIGHT first, then the deranked dogfight servers and the heli 2v2 servers (name + live count of real players; bots and no-account filler names are not counted, hover to see them)
+- **UNRANKED · DOGFIGHT** — CONDORITO DOGFIGHT first, then the deranked dogfight servers and the heli 2v2 servers, shown only while someone is on them (name + BF2Hub's own player count, so bots and filler names never count; hover to see every name)
 - **RANKED · POPULATED** — every ranked server with players, busiest first: name, players (e.g. 34/64), current map
 - **FIND PLAYER** — type all or part of a nickname (2+ letters) and it lists every matching pilot online on BF2Hub with the server they're on and its player count. Case, clan tags, spaces and symbols don't matter (`ace pilot` finds `[ABC]Ace_Pilot7`). It reads every populated ranked and unranked server, leaves AI bots out, and shows names without a BF2Hub account in grey italics. Hover a result to see that server's teams
 - **Hover any server** — a panel pops up beside the overlay (whichever side has room) listing the players on both teams, live from that server's page; idle/placeholder entries shown dimmed
