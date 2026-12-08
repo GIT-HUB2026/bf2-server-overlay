@@ -204,7 +204,7 @@ def norm(s):
 
 def match_rank(query, name):
     """None = no match, else lower is better: exact, a word starts with it, inside it,
-    inside it once case, spaces and symbols are ignored ("ribby cag" finds "[FCE]Ribby_Cag3")."""
+    inside it once case, spaces and symbols are ignored ("ace pilot" finds "[ABC]Ace_Pilot7")."""
     q, n = query.strip().lower(), name.lower()
     if len(q) < FIND_MIN:
         return None
