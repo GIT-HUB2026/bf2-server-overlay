@@ -35,7 +35,8 @@ STATE_FILE = os.path.join(DATA_DIR, "state.json")
 RANKED_URL = "https://www.bf2hub.com/servers/ranked/"
 # ranked + unranked = every BF2Hub server, no overlap (checked 2026-12-08: 26 + 89 = 115)
 LIST_URLS = (RANKED_URL, "https://www.bf2hub.com/servers/unranked/")
-DOGFIGHT_ADDRS = [
+DOGFIGHT_ADDRS = [  # CONDORITO DOGFIGHT always first (owner, 2026-12-08)
+    "207.246.102.219:16567",
     "138.197.130.124:16569",
     "173.234.79.175:11000",
     "45.76.81.207:16571",
@@ -66,7 +67,6 @@ HOST_RE = re.compile(r'hostname"><a href="/server/([^"]+)/">(.*?)</a>')
 COUNT_RE = re.compile(r'<td class="c">(\d+)/(\d+)</td>')
 MAP_RE = re.compile(r'mapname">(.*?)</td>')
 H3_RE = re.compile(r"<h3>(.*?)</h3>", re.S)
-PLAYER_ROW_RE = re.compile(r'<tr class="row')
 TEAM_SPLIT_RE = re.compile(r'class="pl_team_\d"')
 ARMY_RE = re.compile(r'title="([A-Z]{2,3})"')
 ROWCELL_RE = re.compile(r'<tr class="row[12][^"]*">(.*?)</tr>', re.S)
@@ -137,7 +137,7 @@ def parse_server(page, addr):
     return {
         "addr": addr,
         "name": html.unescape(h3.group(1)).strip() if h3 else addr,
-        "players": len(PLAYER_ROW_RE.findall(page)),
+        "players": sum(kind == "hub" for t in parse_players(page) for _, _, kind in t["players"]),
     }
 
 
