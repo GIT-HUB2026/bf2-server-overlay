@@ -2,3 +2,5 @@ dist/
 build/pyi/
 __pycache__/
 state.json
+*.log
+*.log.old
